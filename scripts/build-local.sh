@@ -19,8 +19,8 @@ cp ".build/release/kaji-cli" "$HOME/.local/bin/kaji"
 chmod 755 "$HOME/.local/bin/kaji"
 APP="dist/Kaji.app"
 
-echo "==> md5 quota.py (source vs bundle — must match)"
-md5 -q Resources/quota.py "$APP/Contents/Resources/quota.py"
+echo "==> md5 kaji-quota cli.js (source vs bundle — must match)"
+md5 -q packages/quota/dist/cli.js "$APP/Contents/Resources/kaji-quota/cli.js"
 
 echo "==> install to /Applications"
 pkill -f KajiGauge 2>/dev/null || true

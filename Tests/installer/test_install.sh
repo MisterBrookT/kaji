@@ -20,7 +20,7 @@ stub() { printf '#!/bin/bash\n%s\n' "$2" > "$BIN/$1"; chmod +x "$BIN/$1"; }
 stub uname 'echo Darwin'
 stub swift '[ -n "${SWIFT_BROKEN:-}" ] && exit 1; echo "swift-driver version: 1.0 Apple Swift version ${SWIFT_VER:-6.1.2} (swift-6.1.2-RELEASE)"'
 stub sw_vers 'echo "${MACOS_VER:-14.5}"'
-stub python3 'exit 0'
+stub node 'exit 0'
 stub xcode-select 'case "$1" in --install) echo "xcode-select $*" >> "'"$WORK"'/log";; *) [ -n "${NO_CLT:-}" ] && exit 2; echo /Library/Developer/CommandLineTools;; esac'
 stub pkill 'echo "pkill $*" >> "'"$WORK"'/log"; [ -n "${OLD_STUCK:-}" ] || rm -f "'"$WORK"'/running"; exit 1'
 stub sleep 'exit 0'

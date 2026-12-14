@@ -48,7 +48,7 @@ public enum LanguagePrefsLogic {
 
 public enum L10n {
     public enum K: CaseIterable, Sendable {
-        case fiveHQuota, week, quit, stale, waiting, needPython
+        case fiveHQuota, week, quit, stale, waiting, needNode
         case quitApp, settings, advancedSettings, appearance, language, providers, show
         case hide, on, off, showInBar
         case usage, showUsed, showRemaining
@@ -93,11 +93,11 @@ public enum L10n {
         .quit: .init(en: "Quit", zh: "退出", ptBR: "Sair", es: "Salir"),
         .stale: .init(en: "stale", zh: "已过期", ptBR: "desatualizado", es: "desactualizado"),
         .waiting: .init(en: "waiting for quota…", zh: "等待额度…", ptBR: "aguardando cota…", es: "esperando cuota…"),
-        .needPython: .init(
-            en: "Needs Python 3 · run  xcode-select --install",
-            zh: "需要 Python 3 · 运行  xcode-select --install",
-            ptBR: "Requer Python 3 · execute  xcode-select --install",
-            es: "Requiere Python 3 · ejecuta  xcode-select --install"
+        .needNode: .init(
+            en: "Needs Node.js · run  brew install node",
+            zh: "需要 Node.js · 运行  brew install node",
+            ptBR: "Requer Node.js · execute  brew install node",
+            es: "Requiere Node.js · ejecuta  brew install node"
         ),
         .quitApp: .init(en: "Quit Kaji", zh: "退出 Kaji", ptBR: "Sair do Kaji", es: "Salir de Kaji"),
         .settings: .init(en: "Settings", zh: "设置", ptBR: "Ajustes", es: "Ajustes"),

@@ -623,7 +623,7 @@ struct KajiPopoverView: View {
             Text(L10n.t(.waiting, prefs.language))
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundColor(t.cream)
-            Text(store.lastError == Config.noPythonSentinel ? L10n.t(.needPython, prefs.language) : "Kaji")
+            Text(store.lastError == Config.noNodeSentinel ? L10n.t(.needNode, prefs.language) : "Kaji")
                 .font(.system(size: 10.5, weight: .medium, design: .rounded))
                 .foregroundColor(t.mute)
         }

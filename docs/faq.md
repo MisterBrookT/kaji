@@ -2,28 +2,28 @@
 
 ## What do I need to install Kaji?
 
-Kaji runs on macOS 13 or newer, on Apple Silicon or Intel. The install command builds from source and needs working Git, Python 3 and Swift 6 or newer. Standard Xcode 16 requires macOS 14.5 or newer; a compatible custom Swift toolchain may have different requirements.
+Kaji runs on macOS 13 or newer, on Apple Silicon or Intel. The install command builds from source and needs working Git, Node.js 22 or newer and Swift 6 or newer. Standard Xcode 16 requires macOS 14.5 or newer; a compatible custom Swift toolchain may have different requirements.
 
 The installer checks prerequisites before building, installs to `/Applications`, and preserves the previous app if replacement or launch checks fail.
 
-## The quota panel says python3 is missing
+## The quota panel says Node.js is missing
 
-Kaji's quota reader is a bundled Python script, and an app launched from Finder inherits a minimal `PATH` (`/usr/bin:/bin:/usr/sbin:/sbin`) rather than your shell's. Kaji probes, in order:
+Kaji's quota reader is the bundled `kaji-quota` CLI (TypeScript, run by Node.js 22 or newer), and an app launched from Finder inherits a minimal `PATH` (`/usr/bin:/bin:/usr/sbin:/sbin`) rather than your shell's. Kaji probes, in order:
 
-1. `/opt/homebrew/bin/python3` (Apple Silicon Homebrew)
-2. `/usr/local/bin/python3` (Intel Homebrew)
-3. `/usr/bin/python3` (system — only a stub until the Xcode command-line tools are installed)
+1. `/opt/homebrew/bin/node` (Apple Silicon Homebrew)
+2. `/usr/local/bin/node` (Intel Homebrew, nodejs.org installer)
+3. `~/.volta/bin/node`
 
-Fix by installing the command-line tools:
+Fix by installing Node.js:
 
 ```sh
-xcode-select --install
+brew install node
 ```
 
-If you keep Python somewhere else, set an explicit interpreter:
+If you keep Node somewhere else, set an explicit interpreter:
 
 ```sh
-defaults write dev.kaji pythonInterpreter /path/to/python3
+defaults write dev.kaji nodeInterpreter /path/to/node
 ```
 
 ## A provider row shows `—`

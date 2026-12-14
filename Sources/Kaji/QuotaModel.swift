@@ -3,7 +3,7 @@ import Foundation
 // MARK: - Quota data model
 //
 // Mirrors the JSON emitted by:
-//   python3 helm-terminal/tools/helm-quota/quota.py --json
+//   node packages/quota/dist/cli.js --json  (kaji-quota)
 //
 // Observed schema (2026-06):
 //   {

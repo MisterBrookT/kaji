@@ -14,7 +14,7 @@ REV=0123456789abcdef0123456789abcdef01234567
 stub() { printf '#!/bin/bash\n%s\n' "$2" > "$BIN/$1"; chmod +x "$BIN/$1"; }
 
 stub swift 'exit 0'
-stub python3 '[ -z "${PYTHON_FAIL:-}" ]'
+stub node '[ -z "${NODE_FAIL:-}" ]'
 mkdir -p "$WORK/Developer"
 stub xcode-select 'echo "${DEVELOPER_PATH:-'"$WORK"'/Developer}"'
 stub codesign 'echo "codesign $*" >> "'"$WORK"'/log"; [ -z "${CODESIGN_FAIL:-}" ]'
@@ -92,13 +92,13 @@ expect_prepare_fail "invalid revision" --revision abc
 GIT_HEAD=ffffffffffffffffffffffffffffffffffffffff expect_prepare_fail "expected $REV"
 GIT_FAIL=1 expect_prepare_fail "git clone of v1.2.3 failed"
 BUILD_FAIL=1 expect_prepare_fail "build failed"
-PYTHON_FAIL=1 expect_prepare_fail "Python 3 is not working"
+NODE_FAIL=1 expect_prepare_fail "Node.js 22 or newer is not working"
 DEVELOPER_PATH="$WORK/missing-tools" expect_prepare_fail "developer tools directory is missing"
-mv "$BIN/python3" "$BIN/python3.off"
+mv "$BIN/swift" "$BIN/swift.off"
 stub xcrun 'exit 1'
 PATH_SAVE="$PATH"; PATH=/usr/bin:/bin:/usr/sbin:/sbin
-expect_prepare_fail "missing developer tool: python3"
-PATH="$PATH_SAVE"; rm "$BIN/xcrun"; mv "$BIN/python3.off" "$BIN/python3"
+expect_prepare_fail "missing developer tool: swift"
+PATH="$PATH_SAVE"; rm "$BIN/xcrun"; mv "$BIN/swift.off" "$BIN/swift"
 BUILD_VERSION=9.9.9 expect_prepare_fail "bundle version '9.9.9' != 1.2.3"
 BUILD_ID=evil.app expect_prepare_fail "bundle identifier"
 CODESIGN_FAIL=1 expect_prepare_fail "codesign verification failed"
