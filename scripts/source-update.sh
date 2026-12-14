@@ -73,7 +73,7 @@ prepare() {
   [ -w "$DEST_PARENT" ] || die "destination folder not writable: ${DEST_PARENT}"
 
   local tool
-  for tool in git swift python3 codesign plutil ditto xcode-select; do
+  for tool in git swift node codesign plutil ditto xcode-select; do
     command -v "$tool" >/dev/null 2>&1 || die "missing prerequisite: ${tool}"
   done
   local developer_dir resolved
@@ -81,13 +81,13 @@ prepare() {
   [ -d "$developer_dir" ] || die "developer tools directory is missing; install command-line tools before updating"
   # Probe system developer-tool shims without executing them: a stale tools
   # selection must produce a log, not macOS's installation dialog.
-  for tool in git swift python3; do
+  for tool in git swift; do
     resolved="$(command -v "$tool")"
     if [[ "$resolved" == /usr/bin/* ]]; then
       xcrun --find "$tool" >/dev/null 2>&1 || die "missing developer tool: $tool; install command-line tools before updating"
     fi
   done
-  python3 -c 'import sys' >/dev/null 2>&1 || die "Python 3 is not working; install command-line tools before updating"
+  node -e 'process.exit(+process.versions.node.split(".")[0] < 22)' >/dev/null 2>&1 || die "Node.js 22 or newer is not working; run brew install node before updating"
 
   WORK="$(mktemp -d "${TMPDIR:-/tmp}/kaji-source-update.XXXXXX")"
   STAGE_DIR=""

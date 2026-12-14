@@ -11,25 +11,22 @@ enum Config {
         .deletingLastPathComponent()
         .deletingLastPathComponent()
         .deletingLastPathComponent()
-        .appendingPathComponent("Resources/quota.py")
+        .appendingPathComponent("packages/quota/dist/cli.js")
         .path
 
-    /// Candidate python3 interpreters, probed in order. A .app launched from
-    /// Finder inherits a MINIMAL PATH (/usr/bin:/bin:/usr/sbin:/sbin) — not the
-    /// user's shell PATH — so `/usr/bin/env python3` can't see Homebrew's
-    /// python, and `/usr/bin/python3` is only the Command Line Tools STUB on a
-    /// machine without dev tools (it prompts to install Xcode and exits non-
-    /// zero). We probe each candidate with `--version` and use the first that
-    /// actually runs, so non-developer users aren't left with a dead panel.
-    static let pythonCandidates = [
-        "/opt/homebrew/bin/python3",   // Apple Silicon Homebrew
-        "/usr/local/bin/python3",      // Intel Homebrew
-        "/usr/bin/python3",            // system / Command Line Tools (may be a stub)
+    /// Candidate node interpreters for the kaji-quota CLI, probed in order. A
+    /// .app launched from Finder inherits a MINIMAL PATH (/usr/bin:/bin:...), so
+    /// `/usr/bin/env node` can't see Homebrew's node; probe the usual prefixes and
+    /// use the first that runs `--version`.
+    static let nodeCandidates = [
+        "/opt/homebrew/bin/node",      // Apple Silicon Homebrew
+        "/usr/local/bin/node",         // Intel Homebrew / nodejs.org installer
+        NSHomeDirectory() + "/.volta/bin/node",
     ]
 
-    /// Sentinel surfaced when NO working python3 was found — the UI maps this to
+    /// Sentinel surfaced when NO working node was found — the UI maps this to
     /// an actionable onboarding message instead of a raw subprocess error.
-    static let noPythonSentinel = "__no_python__"
+    static let noNodeSentinel = "__no_node__"
 
     /// Poll interval, seconds.
     static let refreshInterval: TimeInterval = 30
@@ -37,7 +34,7 @@ enum Config {
 
     // UserDefaults keys.
     static let kQuotaScriptPath = "quotaScriptPath"
-    static let kPythonInterpreter = "pythonInterpreter" // user override (optional)
+    static let kNodeInterpreter = "nodeInterpreter" // user override (optional)
 }
 
 // A single provider's view-ready data, decoupled from the raw Codable model.
@@ -136,7 +133,7 @@ final class QuotaStore: ObservableObject {
 
     /// Resolve the quota reader, in priority order:
     ///   1. a user override in UserDefaults (`quotaScriptPath`)
-    ///   2. the copy bundled inside the .app (Contents/Resources/quota.py) —
+    ///   2. the kaji-quota CLI bundled inside the .app (Contents/Resources/kaji-quota/cli.js) —
     ///      this is what makes the shipped app self-contained (no helm-terminal)
     ///   3. a dev fallback for `swift run` (no bundle present)
     var scriptPath: String {
@@ -144,7 +141,8 @@ final class QuotaStore: ObservableObject {
            !override.isEmpty {
             return override
         }
-        if let bundled = Bundle.main.url(forResource: "quota", withExtension: "py") {
+        if let bundled = Bundle.main.resourceURL?.appendingPathComponent("kaji-quota/cli.js"),
+           FileManager.default.fileExists(atPath: bundled.path) {
             return bundled.path
         }
         return Config.defaultQuotaScriptPath
@@ -168,7 +166,7 @@ final class QuotaStore: ObservableObject {
         pendingRefresh = false
     }
 
-    /// Run quota.py off the main thread, then fold results back on main.
+    /// Run the kaji-quota CLI off the main thread, then fold results back on main.
     func refresh() {
         guard !isPreview else { return }
         if inFlight != nil {
@@ -199,19 +197,18 @@ final class QuotaStore: ObservableObject {
         case failure(String)
     }
 
-    // Resolved python3 path, cached after the first successful probe so we don't
+    // Resolved node path, cached after the first successful probe so we don't
     // spawn `--version` checks every 30s poll. Guarded by a lock (runScript runs
     // on a detached task).
     nonisolated(unsafe) private static var cachedInterpreter: String?
     nonisolated(unsafe) private static var cachedOverride: String?
     nonisolated private static let interpreterLock = NSLock()
 
-    /// First python3 candidate that actually runs. Rejects the Command Line
-    /// Tools stub (which exits non-zero) by requiring `--version` to succeed.
+    /// First node candidate that actually runs (`--version` succeeds).
     nonisolated private static func resolveInterpreter() -> String? {
         interpreterLock.lock()
         defer { interpreterLock.unlock() }
-        let override = UserDefaults.standard.string(forKey: Config.kPythonInterpreter).flatMap { $0.isEmpty ? nil : $0 }
+        let override = UserDefaults.standard.string(forKey: Config.kNodeInterpreter).flatMap { $0.isEmpty ? nil : $0 }
         if cachedOverride != override {
             cachedInterpreter = nil
             cachedOverride = override
@@ -219,7 +216,7 @@ final class QuotaStore: ObservableObject {
         if let cached = cachedInterpreter { return cached }
         var candidates: [String] = []
         if let override { candidates.append(override) }
-        candidates += Config.pythonCandidates
+        candidates += Config.nodeCandidates
         for path in candidates where FileManager.default.isExecutableFile(atPath: path) {
             if probeInterpreter(path) {
                 cachedInterpreter = path
@@ -229,9 +226,7 @@ final class QuotaStore: ObservableObject {
         return nil
     }
 
-    /// True if `<path> --version` exits 0 within a few seconds. The CLT stub at
-    /// /usr/bin/python3 exits non-zero (and prints an install prompt), so this
-    /// naturally rejects it.
+    /// True if `<path> --version` exits 0 within a few seconds.
     nonisolated private static func probeInterpreter(_ path: String) -> Bool {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: path)
@@ -239,9 +234,9 @@ final class QuotaStore: ObservableObject {
         return (try? execute(p, timeout: 5).status) == 0
     }
 
-    nonisolated private static func runScript(path: String) -> ScriptResult {
+    nonisolated static func runScript(path: String) -> ScriptResult {
         guard let interpreter = resolveInterpreter() else {
-            return .failure(Config.noPythonSentinel)
+            return .failure(Config.noNodeSentinel)
         }
         let proc = Process()
         proc.executableURL = URL(fileURLWithPath: interpreter)

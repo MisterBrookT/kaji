@@ -2,7 +2,7 @@
 
 Kaji does not have an account, a backend, or a scraper. Every number in the Quota panel comes from one of two places on your own Mac: files your AI coding tools already write, or the provider's own usage endpoint called with the credentials that tool already stored locally.
 
-A bundled Python reader (`Resources/quota.py`, shipped inside `Kaji.app`) produces the JSON the app renders. It runs every 30 seconds. This is why Kaji needs a working `python3`.
+A bundled reader, the `kaji-quota` CLI (`packages/quota`, shipped inside `Kaji.app`), produces the JSON the app renders. It runs every 30 seconds. This is why Kaji needs Node.js 22 or newer. The same package is a typed library (`readQuota()`) for other tools.
 
 ## Per provider
 

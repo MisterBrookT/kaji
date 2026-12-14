@@ -53,23 +53,9 @@ fi
 # Later we cd into the clone; keep custom relative destinations anchored here.
 DEST="$(cd "$DEST" && pwd)"
 
-# The bundled reader needs a real python3. /usr/bin/python3 is only a stub until
-# the Xcode command-line tools are installed. If Git and Swift already work but
-# Python is missing, offer Apple's tools install dialog and wait for completion.
-have_python() { /usr/bin/env python3 -c 'import sys' >/dev/null 2>&1; }
-if ! have_python; then
-  if xcode-select -p >/dev/null 2>&1; then
-    die "python3 is not working. Install Python 3 or update your Xcode command-line tools, then re-run this installer. Nothing was changed."
-  fi
-  say "Installing the Xcode command-line tools (needed for python3)…"
-  xcode-select --install >/dev/null 2>&1 || true
-  say "Finish the macOS install dialog that just opened — this resumes automatically…"
-  for _ in $(seq 1 240); do
-    if xcode-select -p >/dev/null 2>&1 && have_python; then break; fi
-    sleep 5
-  done
-  have_python || die "command-line tools not installed. Run 'xcode-select --install', finish the dialog, then re-run this installer."
-fi
+# The bundled quota reader (kaji-quota) runs on Node.js >= 22.
+have_node() { for n in "$(command -v node 2>/dev/null)" /opt/homebrew/bin/node /usr/local/bin/node; do [ -n "$n" ] && [ -x "$n" ] && "$n" -e 'process.exit(+process.versions.node.split(".")[0] < 22)' >/dev/null 2>&1 && return 0; done; return 1; }
+have_node || die "Node.js 22 or newer is not installed. Run 'brew install node' (or install from nodejs.org), then re-run this installer. Nothing was changed."
 
 say "Finding the latest release tag…"
 # Use ${VAR} before non-ASCII text: macOS bash 3.2 in a UTF-8 locale otherwise
