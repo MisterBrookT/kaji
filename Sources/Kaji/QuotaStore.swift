@@ -87,11 +87,11 @@ struct ProviderView: Identifiable, Equatable {
 
 // MARK: - QuotaStore
 //
-// Runs quota.py on a timer, decodes the JSON, and publishes view-ready providers.
+// Runs the kaji-quota CLI on a timer, decodes the JSON, and publishes view-ready providers.
 @MainActor
 final class QuotaStore: ObservableObject {
     @Published private(set) var providers: [ProviderView] = []
-    /// One view per account ("account:<id>"), empty when quota.py emits none.
+    /// One view per account ("account:<id>"), empty when kaji-quota emits none.
     @Published private(set) var accounts: [ProviderView] = []
     /// Label of the Claude account in use (pin, else phi's route printout in phi.db).
     @Published private(set) var activeClaudeLabel: String?
@@ -334,7 +334,7 @@ final class QuotaStore: ObservableObject {
     }
 
     func ingest(_ snap: QuotaSnapshot) {
-        // Keep every display-ready provider emitted by quota.py in the store.
+        // Keep every display-ready provider emitted by kaji-quota in the store.
         // Visibility is a user preference applied by the views; filtering only
         // to default-visible providers here would hide Ark from the toggles.
         let keys = Providers.sorted(snap.providers.keys.filter { Providers.isAvailable($0) })
@@ -362,7 +362,7 @@ final class QuotaStore: ObservableObject {
     }
 
     /// Re-read phi.db route and recompute account views.
-    /// Read-only: numbers and their age come from quota.py, the active mark
+    /// Read-only: numbers and their age come from kaji-quota, the active mark
     /// from phi's printout (phi.db kv route); usage readings in phi.db are not read at all.
     func rebuildAccounts(nowMs: Double = Date().timeIntervalSince1970 * 1000) {
         let files = phiFiles

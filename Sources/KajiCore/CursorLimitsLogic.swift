@@ -41,7 +41,7 @@ public enum CursorLimitsLogic {
         return isoFormatter.string(from: date)
     }
 
-    /// Build the limits dictionary keys expected by `quota.py` / `QuotaModel`.
+    /// Build the limits dictionary keys expected by `kaji-quota` / `QuotaModel`.
     /// Missing percents are omitted (not zero-filled).
     public static func limits(
         apiPercentUsed: Double?,

@@ -4,7 +4,7 @@ import XCTest
 
 /// Regression: a provider with NO reading rendered exactly like one at 0%.
 ///
-/// Claude's OAuth token was being discarded locally, so `quota.py` returned no
+/// Claude's OAuth token was being discarded locally, so `kaji-quota` returned no
 /// limits at all. The popover drew an empty bar and the ring math treated the
 /// missing percentage as `0`, which reads as "plenty of quota left" — the
 /// opposite of the truth, and it hid a broken sign-in indefinitely.

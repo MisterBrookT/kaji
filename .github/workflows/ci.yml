@@ -53,10 +53,7 @@ jobs:
       # Quota reader accuracy: token de-duplication, cache-token accounting,
       # local day boundary and codex rate-limit window mapping. Pure stdlib,
       # temp-dir fixtures, no network and no user data.
-      - name: quota.py accuracy tests
-        run: python3 Tests/quota/test_quota.py
-
-      # kaji-quota (TypeScript): golden output vs quota.py on scrubbed fixtures, the rules, and dist/ built from src/.
+      # kaji-quota (TypeScript): golden output (quota.py's, frozen) on scrubbed fixtures, the rules, and dist/ built from src/.
       - uses: actions/setup-node@v4
         with:
           node-version: 24

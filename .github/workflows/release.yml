@@ -24,9 +24,13 @@ jobs:
           plist="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Info.plist)"
           test "v${plist}" = "${GITHUB_REF_NAME}" || { echo "Info.plist ${plist} != tag ${GITHUB_REF_NAME}"; exit 1; }
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
       - name: Tests
         run: |
-          python3 Tests/quota/test_quota.py
+          npm ci && npm test
           /bin/bash Tests/release/test_adhoc_policy.sh
           /bin/bash Tests/installer/test_install.sh
           /bin/bash Tests/release/test_release_notes.sh

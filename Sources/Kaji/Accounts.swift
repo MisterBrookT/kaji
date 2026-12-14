@@ -3,7 +3,7 @@ import SQLite3
 
 // MARK: - Accounts (shared with phi accountkit)
 //
-// Kaji is display only. quota.py emits one entry per account under "accounts"
+// Kaji is display only. kaji-quota emits one entry per account under "accounts"
 // (numbers + the time each was really fetched). Which account is in use is
 // phi's decision: Kaji reads phi's printout (phi.db kv "route", brook 11-20:
 // code-written state is in ~/.phi/phi.db) and never derives it. Kaji writes
@@ -15,7 +15,7 @@ struct AccountQuota: Codable, Equatable {
     let label: String
     let ready: Bool?
     let limits: ProviderLimits?
-    /// Epoch ms the reading was really fetched (quota.py `checked_at`: cache
+    /// Epoch ms the reading was really fetched (kaji-quota `checked_at`: cache
     /// fetch time, never "now" for a cached number); nil = unknown.
     var checkedAt: Double? = nil
 

@@ -22,7 +22,7 @@ KAJI_UI_SMOKE_NONCE=$NONCE KAJI_UI_SMOKE_PORT=$PORT KAJI_UI_SMOKE_ARTIFACTS="$OU
 PID=$!; trap 'kill $PID 2>/dev/null || true' EXIT
 act() { curl -sf -XPOST "localhost:$PORT/v1/test/action" -H 'Content-Type: application/json' -d "{\"nonce\":\"$NONCE\",\"action\":\"$1\"}" >/dev/null; }
 for _ in $(seq 60); do act refresh-quota 2>/dev/null && break; sleep 1; done
-# wait for quota.py to deliver accounts
+# wait for kaji-quota to deliver accounts
 act open-popover
 for _ in $(seq 60); do "$OUT/ax" $PID dump | grep -q "kaji.quota.using" && break; sleep 1; act open-popover || true; done
 tree() { "$OUT/ax" $PID dump | awk '!s[$0]++'; }

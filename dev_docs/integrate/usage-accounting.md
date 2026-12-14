@@ -1,6 +1,6 @@
 # 用量读取契约
 
-`Resources/quota.py` 是 Kaji 唯一的用量数据源。它读取各 harness 的本地会话文件与
+`packages/quota`（`@brooktang/kaji-quota`，CLI `kaji-quota`）是 Kaji 唯一的用量数据源。它读取各 harness 的本地会话文件与
 账号接口，输出 `tokens_today` 与 `limits`。这份文档记录**必须保持不变的计数规则**，
 因为每一条都对应一个已经出现过的错误读数。
 
@@ -53,5 +53,6 @@ UTC-5 又会把昨晚算进今天。所有 harness 共用这一个边界。
 
 ## 测试
 
-`Tests/quota/test_quota.py`（纯标准库、临时目录 fixture、无网络、不读用户数据）覆盖
-上面每一条规则，由 CI 在 `swift test` 之前运行。改动计数逻辑必须保持它为绿。
+`packages/quota/test/`（`npm test`：临时目录 fixture、无网络、不读用户数据）覆盖
+上面每一条规则；`golden.test.mjs` 在脱敏 fixture 上逐字节比对 `--json` 输出。由 CI
+在 `swift test` 之前运行。改动计数逻辑必须保持它为绿。

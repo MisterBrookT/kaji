@@ -36,7 +36,7 @@ body:
       label: Quota context (only if a provider row is wrong or empty)
       description: |
         Which provider, and the output of these commands:
-        `/Applications/Kaji.app/Contents/Resources/quota.py --json` (or your python3 path)
+        `node /Applications/Kaji.app/Contents/Resources/kaji-quota/cli.js --json`
         `command -v python3 codex`
       render: text
   - type: textarea
