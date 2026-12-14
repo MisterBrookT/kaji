@@ -4,7 +4,7 @@ import Foundation
 //
 // Per-provider display metadata. The glyph marks are neutral placeholders.
 // This map is the single place to add/remove a
-// provider's display config; the data layer surfaces whatever quota.py emits.
+// provider's display config; the data layer surfaces whatever kaji-quota emits.
 enum Providers {
     /// Unicode fallback marks. Provider-specific keys may render vector marks
     /// via `ProviderLogo`; these marks are used when no vector mark exists.
@@ -46,9 +46,9 @@ enum Providers {
     static let visible: Set<String> = ["claude", "cursor", "codex"]
     static func isVisible(_ key: String) -> Bool { visible.contains(key) }
 
-    /// Providers allowed into UI controls when quota.py emits them. This is
+    /// Providers allowed into UI controls when kaji-quota emits them. This is
     /// intentionally broader than the default-visible set, but narrower than
-    /// every diagnostic row quota.py can output.
+    /// every diagnostic row kaji-quota can output.
     static let available: Set<String> = ["claude", "cursor", "codex", "minimax", "ark-agent"]
     static func isAvailable(_ key: String) -> Bool { available.contains(key) }
 

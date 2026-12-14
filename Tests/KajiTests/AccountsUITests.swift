@@ -56,7 +56,7 @@ final class AccountStoreTests: XCTestCase {
     func testAccountsExposeLeftStateAndActive() throws {
         let s = try store()
         let v = byID(s)
-        XCTAssertEqual(v["own"]?.percentLeft, 0, "quota.py's number, not accounts-usage left")
+        XCTAssertEqual(v["own"]?.percentLeft, 0, "kaji-quota's number, not accounts-usage left")
         XCTAssertEqual(v["bench"]?.percentLeft, 80)
         XCTAssertEqual(v["gone"]?.accountState, .signedOut)
         XCTAssertEqual(v["codex"]?.accountState, .unknown)
