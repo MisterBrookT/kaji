@@ -1,0 +1,20 @@
+{
+  "name": "@brooktang/kaji-quota",
+  "version": "0.1.0",
+  "description": "Kaji's quota reader: Claude Code, Codex, Cursor, MiniMax, Ark, OpenCode and Kiro quota and today's usage, as one typed API and the `kaji-quota` CLI",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "exports": { ".": { "types": "./packages/quota/dist/index.d.ts", "default": "./packages/quota/dist/index.js" } },
+  "bin": { "kaji-quota": "packages/quota/dist/cli.js" },
+  "files": ["packages/quota/dist"],
+  "scripts": {
+    "build": "tsc -p packages/quota",
+    "test": "node --test packages/quota/test/*.test.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^6.0.3"
+  }
+}

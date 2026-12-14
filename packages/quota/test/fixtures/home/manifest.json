@@ -1,0 +1,16 @@
+{
+ ".claude/projects/-Users-test-work-app/s1.jsonl": -1800,
+ ".claude/projects/-Users-test-work-app/s2.jsonl": -41400,
+ ".claude/projects/-Users-test-old/old.jsonl": -259200,
+ ".codex/sessions/2026/12/14/rollout-fixture-1.jsonl": -1200,
+ ".codex/sessions/2026/12/13/rollout-fixture-2.jsonl": -36000,
+ ".codex/sessions/2026/12/14/rollout-fixture-3.jsonl": -60,
+ ".helm/sessions/claude-limits-cache.json": -600,
+ ".helm/sessions/claude-limits-work-cache.json": -7200,
+ ".helm/sessions/claude-limits-gone-cache.json": -25200,
+ ".helm/sessions/codex-limits-cache.json": -120,
+ ".helm/sessions/codex-limits-second-cache.json": -200,
+ ".helm/sessions/minimax-limits-cache.json": -60,
+ ".helm/sessions/cursor-limits-cache.json": -30,
+ ".helm/sessions/ark-agent-limits-cache.json": -30
+}

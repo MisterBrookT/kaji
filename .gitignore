@@ -8,3 +8,5 @@ dist/
 
 __pycache__/
 *.pyc
+node_modules/
+!packages/quota/dist/
