@@ -96,13 +96,12 @@ final class QuotaStore: ObservableObject {
     @Published private(set) var providers: [ProviderView] = []
     /// One view per account ("account:<id>"), empty when quota.py emits none.
     @Published private(set) var accounts: [ProviderView] = []
-    @Published private(set) var claudeRoute = "auto"
-    /// Label of the Claude account in use (pin, else pix's route printout in pix.db).
+    /// Label of the Claude account in use (pin, else phi's route printout in phi.db).
     @Published private(set) var activeClaudeLabel: String?
     /// Provider sections an account list already covers (hidden in the popover).
     var accountCoveredProviders: Set<String> { Set(accounts.map(\.logo)) }
     private var accountEntries: [AccountQuota] = []
-    var pixFiles = PixAccountsFiles.standard
+    var phiFiles = PhiAccountsFiles.standard
     @Published private(set) var lastError: String?
     @Published private(set) var lastUpdated: Date?
 
@@ -367,16 +366,13 @@ final class QuotaStore: ObservableObject {
         rebuildAccounts()
     }
 
-    /// Re-read the pin (~/.pix/config.json route.claude) + pix.db route and recompute account views.
+    /// Re-read phi.db route and recompute account views.
     /// Read-only: numbers and their age come from quota.py, the active mark
-    /// from pix's printout (pix.db kv route); usage readings in pix.db are not read at all.
+    /// from phi's printout (phi.db kv route); usage readings in phi.db are not read at all.
     func rebuildAccounts(nowMs: Double = Date().timeIntervalSince1970 * 1000) {
-        let files = pixFiles
-        let route = files.route
-        let claudeIDs = Set(accountEntries.filter { $0.provider == "claude" }.map(\.id))
-        claudeRoute = claudeIDs.contains(route) ? route : "auto"
+        let files = phiFiles
         let current = files.current
-        let active = AccountRouting.currentClaudeID(accounts: accountEntries, route: route, current: current)
+        let active = AccountRouting.currentClaudeID(current: current)
         accounts = accountEntries.map { a in
             ProviderView(id: "account:" + a.id,
                          mark: Providers.mark(for: a.provider),
@@ -396,14 +392,6 @@ final class QuotaStore: ObservableObject {
                             nowMs: nowMs))
         }
         activeClaudeLabel = accounts.first { $0.isActiveAccount && $0.logo == "claude" }?.displayName
-    }
-
-    /// Pin a Claude account ("auto" to unpin) by writing route.claude in ~/.pix/config.json.
-    func pinClaudeRoute(_ value: String) {
-        do { try pixFiles.writeRoute(value) } catch {
-            NSLog("[Kaji] writing the pin failed: %@", error.localizedDescription)
-        }
-        rebuildAccounts()
     }
 
     /// Menu bar rings: accounts replace their provider's ring (claude/codex);

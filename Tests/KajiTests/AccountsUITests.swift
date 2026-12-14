@@ -4,8 +4,7 @@ import SwiftUI
 
 final class AccountCopyTests: XCTestCase {
     func testHeaderAndSummaryAreAlwaysPercentLeft() {
-        XCTAssertEqual(AccountCopy.header(active: "brook", pinned: false), "Using brook · Auto")
-        XCTAssertEqual(AccountCopy.header(active: nil, pinned: true), "Using — · Pinned")
+        XCTAssertEqual(AccountCopy.header(active: "brook"), "Using brook · Auto")
         XCTAssertEqual(AccountCopy.summary(left: 96.4, state: .ok), "96% left")
         XCTAssertEqual(AccountCopy.summary(left: 0, state: .ok), "0% left")
         XCTAssertEqual(AccountCopy.summary(left: nil, state: .unknown), "unknown")
@@ -35,16 +34,16 @@ final class AccountStoreTests: XCTestCase {
     override func tearDown() async throws { try? FileManager.default.removeItem(at: dir) }
 
     // brook, 11-13: "Kaji = display only: reads, writes nothing to
-    // accounts-usage.json". brook 11-20: pix's printout is pix.db kv "route";
+    // accounts-usage.json". brook 11-20: phi's printout is phi.db kv "route";
     // the old accounts-usage.json here carries values Kaji must ignore and not touch.
     private let usageRaw = #"{"own":{"left":99,"checkedAt":1,"coolUntil":9999999999999},"_active":{"id":"own"}}"#
 
     private func store(route: String? = #"{"account":"bench","accounts":{"claude":"bench","codex":"codex"}}"#,
                        ownCheckedAt: String = "null") throws -> QuotaStore {
         try usageRaw.write(to: dir.appendingPathComponent("accounts-usage.json"), atomically: true, encoding: .utf8)
-        if let route { try seedPixRoute(dir, route) }
+        if let route { try seedPhiRoute(dir, route) }
         let s = QuotaStore(previewProviders: [])
-        s.pixFiles = PixAccountsFiles(home: dir)
+        s.phiFiles = PhiAccountsFiles(home: dir)
         let json = #"{"claude":{"limits":{"five_hour_used_percent":10}},"cursor":{"limits":{"five_hour_used_percent":5}},"accounts":[{"id":"own","provider":"claude","label":"brook","ready":true,"checked_at":\#(ownCheckedAt),"limits":{"five_hour_used_percent":100,"seven_day_used_percent":40}},{"id":"bench","provider":"claude","label":"bench","ready":true,"limits":{"five_hour_used_percent":4,"seven_day_used_percent":20}},{"id":"gone","provider":"claude","label":"gone","ready":false},{"id":"codex","provider":"codex","label":"codex"},{"id":"cx2","provider":"codex","label":"cx2"}]}"#
         s.ingest(try JSONDecoder().decode(QuotaSnapshot.self, from: Data(json.utf8)))
         return s
@@ -61,7 +60,7 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertEqual(v["bench"]?.percentLeft, 80)
         XCTAssertEqual(v["gone"]?.accountState, .signedOut)
         XCTAssertEqual(v["codex"]?.accountState, .unknown)
-        XCTAssertEqual(s.activeClaudeLabel, "bench", "pix route printout, not _active or coolUntil")
+        XCTAssertEqual(s.activeClaudeLabel, "bench", "phi route printout, not _active or coolUntil")
         XCTAssertEqual(s.accounts.filter(\.isActiveAccount).map(\.accountID), ["bench", "codex"],
                        "printout accounts.codex marks the Codex account")
         XCTAssertEqual(s.accountCoveredProviders, ["claude", "codex"])
@@ -71,7 +70,7 @@ final class AccountStoreTests: XCTestCase {
         let s = try store(route: nil)
         XCTAssertNil(s.activeClaudeLabel)
         XCTAssertEqual(s.accounts.filter(\.isActiveAccount).count, 0)
-        XCTAssertEqual(AccountCopy.header(active: s.activeClaudeLabel, pinned: false), "Using — · Auto")
+        XCTAssertEqual(AccountCopy.header(active: s.activeClaudeLabel), "Using — · Auto")
     }
 
     func testStaleBadgeUsesTheRealFetchTime() throws {
@@ -82,21 +81,13 @@ final class AccountStoreTests: XCTestCase {
         XCTAssertEqual(byID(try store(ownCheckedAt: "null"))["own"]?.accountState, .ok, "unknown age is not called stale")
     }
 
-    func testUseThenAutoRoundTripsRouteFile() throws {
+    func testKajiOnlyReadsPhiState() throws {
         let s = try store()
-        let routeBefore = s.pixFiles.current
-        s.pinClaudeRoute("own")
-        XCTAssertEqual(s.claudeRoute, "own")
-        XCTAssertEqual(s.activeClaudeLabel, "brook", "pin wins over pix's route printout")
-        XCTAssertEqual(configPin(dir), "own")
-        s.pinClaudeRoute("auto")
-        XCTAssertEqual(s.claudeRoute, "auto")
-        XCTAssertEqual(s.activeClaudeLabel, "bench")
+        XCTAssertEqual(s.activeClaudeLabel, "bench", "the account phi printed")
         XCTAssertEqual(try String(contentsOf: dir.appendingPathComponent("accounts-usage.json"), encoding: .utf8),
                        usageRaw, "Kaji never writes accounts-usage.json")
-        XCTAssertEqual(s.pixFiles.current, routeBefore)
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { !$0.hasPrefix("pix.db") }.sorted(),
-                       ["accounts-usage.json", "config.json"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { !$0.hasPrefix("phi.db") }.sorted(),
+                       ["accounts-usage.json"])
     }
 }
 
@@ -106,10 +97,10 @@ final class AccountPanelRenderTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        try seedPixRoute(dir, #"{"account":"bench","accounts":{"claude":"bench"}}"#)
+        try seedPhiRoute(dir, #"{"account":"bench","accounts":{"claude":"bench"}}"#)
         let fixture = PopoverRenderFixture()
         defer { fixture.tearDown() }
-        fixture.store.pixFiles = PixAccountsFiles(home: dir)
+        fixture.store.phiFiles = PhiAccountsFiles(home: dir)
         let json = #"{"claude":{"limits":{"five_hour_used_percent":10}},"accounts":[{"id":"own","provider":"claude","label":"brook","ready":true,"limits":{"five_hour_used_percent":100,"seven_day_used_percent":40,"five_hour_resets_at":1900000000}},{"id":"bench","provider":"claude","label":"minarabench","ready":true,"limits":{"five_hour_used_percent":4,"seven_day_used_percent":20,"five_hour_resets_at":1900000000,"seven_day_resets_at":1900086400}},{"id":"gone","provider":"claude","label":"spare","ready":false},{"id":"codex","provider":"codex","label":"codex","limits":{"five_hour_used_percent":12}}]}"#
         fixture.store.ingest(try JSONDecoder().decode(QuotaSnapshot.self, from: Data(json.utf8)))
         let rep = try XCTUnwrap(renderImage(fixture.view(page: .quota), size: CGSize(width: PanelSize.medium.frameSize.width, height: 640)))
@@ -128,9 +119,9 @@ final class AccountInteractionTests: XCTestCase {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        try seedPixRoute(dir, #"{"account":"bench","accounts":{"claude":"bench"}}"#)
+        try seedPhiRoute(dir, #"{"account":"bench","accounts":{"claude":"bench"}}"#)
         let s = QuotaStore(previewProviders: [])
-        s.pixFiles = PixAccountsFiles(home: dir)
+        s.phiFiles = PhiAccountsFiles(home: dir)
         s.ingest(try snap(50, 10))
         var e = AccountExpansion()
         let open = { (s.accounts.filter { e.isExpanded($0.id, active: $0.isActiveAccount) }).map(\.accountID!) }
@@ -143,32 +134,13 @@ final class AccountInteractionTests: XCTestCase {
         s.ingest(try snap(80, 30))
         XCTAssertEqual(open(), ["own"])
         XCTAssertEqual(s.accounts.first?.percentLeft, 20)
-        // Refresh picks up a route pinned outside Kaji (pix / CLI).
-        try setConfigPin(dir, "own")
+        // Refresh picks up a new route printout from phi.
+        try seedPhiRoute(dir, #"{"account":"own","accounts":{"claude":"own"}}"#)
         s.rebuildAccounts()
-        XCTAssertEqual(s.claudeRoute, "own")
         XCTAssertEqual(s.activeClaudeLabel, "brook")
     }
 }
 
-
-final class AccountPinPolicyTests: XCTestCase {
-    func testOnlyKnownFreshExhaustedClaudeNeedsConfirmation() {
-        var a = ProviderView(id: "account:own", mark: "C", displayName: "brook",
-                             fiveHourPercent: 100, weekPercent: 10, resetDate: nil,
-                             weekResetDate: nil, logoKey: "claude")
-        XCTAssertTrue(AccountPinPolicy.requiresConfirmation(a))
-        a.accountState = .stale
-        XCTAssertFalse(AccountPinPolicy.requiresConfirmation(a))
-        a.accountState = .unknown
-        XCTAssertFalse(AccountPinPolicy.requiresConfirmation(a))
-        a.accountState = .signedOut
-        XCTAssertFalse(AccountPinPolicy.requiresConfirmation(a))
-        a.accountState = .ok
-        a.logoKey = "codex"
-        XCTAssertFalse(AccountPinPolicy.requiresConfirmation(a))
-    }
-}
 
 final class BindingLimitTests: XCTestCase {
     func testHeadlineIsTighterWindow() {

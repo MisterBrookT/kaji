@@ -363,7 +363,6 @@ struct KajiPopoverView: View {
         return rows
     }
 
-    @State private var pendingExhaustedPin: String?
 
     private var quotaPanel: some View {
         VStack(alignment: .leading, spacing: 9) {
@@ -379,39 +378,10 @@ struct KajiPopoverView: View {
     }
 
 
-    /// Claude accounts only: the active one is marked, others offer "Use".
-    /// "Auto" appears on the active row while a route is pinned.
+    /// The account phi's route printout (phi.db) names is marked. Display only (brook 12-06: no pin).
     @ViewBuilder
     private func accountSwitch(_ a: ProviderView) -> some View {
-        if let id = a.accountID, a.logo == "claude" {
-            Group {
-                if a.isActiveAccount {
-                    if store.claudeRoute == id {
-                        Button("Auto") { store.pinClaudeRoute("auto") }
-                            .foregroundColor(t.mute)
-                            .accessibilityIdentifier("kaji.quota.account.auto")
-                    } else {
-                        Circle().fill(t.cream).frame(width: 5, height: 5)
-                            .accessibilityLabel("in use")
-                            .accessibilityIdentifier("kaji.quota.account.\(id).active")
-                    }
-                } else if a.accountState != .signedOut {
-                    Button("Use") {
-                        if AccountPinPolicy.requiresConfirmation(a) {
-                            pendingExhaustedPin = id
-                        } else {
-                            pendingExhaustedPin = nil
-                            store.pinClaudeRoute(id)
-                        }
-                    }
-                    .foregroundColor(t.ash)
-                    .accessibilityIdentifier("kaji.quota.account.\(id).use")
-                }
-            }
-            .buttonStyle(.plain)
-            .font(.system(size: 10, weight: .semibold, design: .rounded))
-        } else if let id = a.accountID, a.isActiveAccount {
-            // Codex: display only, the account pix's route printout (pix.db) names.
+        if let id = a.accountID, a.isActiveAccount {
             Circle().fill(t.cream).frame(width: 5, height: 5)
                 .accessibilityLabel("in use")
                 .accessibilityIdentifier("kaji.quota.account.\(id).active")
@@ -436,23 +406,6 @@ struct KajiPopoverView: View {
                     .lineLimit(1)
                 Spacer(minLength: 6)
                 accountSwitch(provider)
-            }
-            if let id = provider.accountID, pendingExhaustedPin == id {
-                HStack(spacing: 8) {
-                    Text("Limit reached. Use anyway?")
-                        .foregroundColor(t.amber)
-                    Spacer(minLength: 6)
-                    Button("Cancel") { pendingExhaustedPin = nil }
-                        .accessibilityIdentifier("kaji.quota.account.\(id).cancel")
-                    Button("Use") {
-                        pendingExhaustedPin = nil
-                        store.pinClaudeRoute(id)
-                    }
-                    .accessibilityIdentifier("kaji.quota.account.\(id).confirm")
-                }
-                .buttonStyle(.plain)
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                .foregroundColor(t.mute)
             }
             quotaWindowLine(label: windows.primary,
                             percentValue: provider.fiveHourPercent,
