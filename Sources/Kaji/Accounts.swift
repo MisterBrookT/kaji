@@ -1,13 +1,13 @@
 import Foundation
 import SQLite3
 
-// MARK: - Accounts (shared with pix accountkit)
+// MARK: - Accounts (shared with phi accountkit)
 //
 // Kaji is display only. quota.py emits one entry per account under "accounts"
 // (numbers + the time each was really fetched). Which account is in use is
-// pix's decision: Kaji reads pix's printout (pix.db kv "route", brook 11-20:
-// code-written state is in ~/.pix/pix.db) and never derives it. The one thing
-// Kaji writes is the pin, "route.claude" in the hand-edited ~/.pix/config.json.
+// phi's decision: Kaji reads phi's printout (phi.db kv "route", brook 11-20:
+// code-written state is in ~/.phi/phi.db) and never derives it. Kaji writes
+// nothing under ~/.phi (brook 12-06: the account pin is gone).
 
 struct AccountQuota: Codable, Equatable {
     let id: String
@@ -25,8 +25,8 @@ struct AccountQuota: Codable, Equatable {
     }
 }
 
-/// pix's printout of the route it is using (pix.db kv "route"). Read-only.
-struct PixRoute: Equatable {
+/// phi's printout of the route it is using (phi.db kv "route"). Read-only.
+struct PhiRoute: Equatable {
     var claude: String?
     var codex: String?
 }
@@ -39,26 +39,20 @@ enum AccountState: Equatable {
     case stale          // last reading older than `staleAfterMs`
 }
 
-struct PixAccountsFiles {
+struct PhiAccountsFiles {
     var home: URL
 
-    static var standard: PixAccountsFiles {
-        let env = ProcessInfo.processInfo.environment["PIX_HOME"]
-        return PixAccountsFiles(home: env.map { URL(fileURLWithPath: $0) }
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".pix"))
+    static var standard: PhiAccountsFiles {
+        let env = ProcessInfo.processInfo.environment["PHI_HOME"]
+        return PhiAccountsFiles(home: env.map { URL(fileURLWithPath: $0) }
+            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".phi"))
     }
 
-    private var configURL: URL { home.appendingPathComponent("config.json") }
-    private var config: [String: Any]? {
-        guard let data = try? Data(contentsOf: configURL) else { return [:] }
-        return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-    }
-
-    /// pix.db kv value (JSON) for `key`, read-only; nil when absent.
+    /// phi.db kv value (JSON) for `key`, read-only; nil when absent.
     func kv(_ key: String) -> Any? {
         var db: OpaquePointer?
         defer { sqlite3_close(db) }
-        let path = home.appendingPathComponent("pix.db").path
+        let path = home.appendingPathComponent("phi.db").path
         guard FileManager.default.fileExists(atPath: path),
               sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return nil }
         sqlite3_busy_timeout(db, 2000)
@@ -70,31 +64,13 @@ struct PixAccountsFiles {
         return try? JSONSerialization.jsonObject(with: Data(String(cString: t).utf8), options: [.fragmentsAllowed])
     }
 
-    /// Raw route: "auto" or an account id (validated by the caller). config.json `route.claude`.
-    var route: String {
-        let v = ((config?["route"] as? [String: Any])?["claude"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        return v.isEmpty ? "auto" : v
-    }
-
-    /// Set `route.claude` in config.json, keeping every other key brook wrote. A config.json that
-    /// does not parse is left alone (throws).
-    func writeRoute(_ value: String) throws {
-        guard var c = config else { throw CocoaError(.fileReadCorruptFile) }
-        var r = c["route"] as? [String: Any] ?? [:]
-        r["claude"] = value
-        c["route"] = r
-        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
-        let data = try JSONSerialization.data(withJSONObject: c, options: [.prettyPrinted, .sortedKeys])
-        try (data + Data("\n".utf8)).write(to: configURL, options: .atomic)
-    }
-
-    /// Account pix is using per provider, from pix's printout (kv "route"):
+    /// Account phi is using per provider, from phi's printout (kv "route"):
     /// `accounts.claude ?? account`, `accounts.codex`. Empty when missing.
-    var current: PixRoute {
+    var current: PhiRoute {
         let d = kv("route") as? [String: Any] ?? [:]
         let per = d["accounts"] as? [String: Any]
         func id(_ v: Any?) -> String? { (v as? String).flatMap { $0.isEmpty ? nil : $0 } }
-        return PixRoute(claude: id(per?["claude"]) ?? id(d["account"]), codex: id(per?["codex"]))
+        return PhiRoute(claude: id(per?["claude"]) ?? id(d["account"]), codex: id(per?["codex"]))
     }
 }
 
@@ -119,18 +95,14 @@ enum AccountRouting {
         return used.map { max(0, 100 - $0) }
     }
 
-    /// The Claude account in use: a pin (config.json route.claude) naming a known account
-    /// wins; otherwise whatever pix printed (pix.db kv route); nil when neither.
-    static func currentClaudeID(accounts: [AccountQuota], route: String, current: PixRoute) -> String? {
-        if route != "auto", accounts.contains(where: { $0.provider == "claude" && $0.id == route }) { return route }
-        return current.claude
-    }
+    /// The Claude account in use: whatever phi printed (phi.db kv route); nil when none.
+    static func currentClaudeID(current: PhiRoute) -> String? { current.claude }
 }
 
 /// Account copy, kept pure so tests can pin the wording.
 enum AccountCopy {
-    static func header(active: String?, pinned: Bool) -> String {
-        "Using \(active ?? "—") · \(pinned ? "Pinned" : "Auto")"
+    static func header(active: String?) -> String {
+        "Using \(active ?? "—") · Auto"
     }
 
     static func summary(left: Double?, state: AccountState) -> String {
@@ -156,12 +128,5 @@ struct AccountExpansion: Equatable {
         var set = userChoice ?? Set(accounts.filter(\.isActiveAccount).map(\.id))
         if set.contains(id) { set.remove(id) } else { set.insert(id) }
         userChoice = set
-    }
-}
-
-/// Only a fresh, known zero is exhausted. Quota is not model availability.
-enum AccountPinPolicy {
-    static func requiresConfirmation(_ account: ProviderView) -> Bool {
-        account.logo == "claude" && account.accountState == .ok && account.percentLeft == 0
     }
 }

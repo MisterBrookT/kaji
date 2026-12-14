@@ -1566,14 +1566,14 @@ def collect():
     return rows
 
 
-# ── Accounts (shared with pix accountkit) ───────────────────────────────────
-# ~/.pix/config.json "accounts" (brook 11-20: the one hand-edited Pix file) lists Claude Code logins, one config dir each; Kaji adds
+# ── Accounts (shared with phi accountkit) ───────────────────────────────────
+# ~/.phi/config.json "accounts" (brook 11-20: the one hand-edited Phi file) lists Claude Code logins, one config dir each; Kaji adds
 # provider "codex" entries (dir = CODEX_HOME) and treats ~/.codex as an implicit
 # codex account. Non-default Claude profiles are READ-ONLY here: Kaji never
 # refreshes their tokens (rotating a refresh token would sign that profile out).
 
-def _pix_home():
-    return Path(os.environ.get("PIX_HOME") or HOME / ".pix")
+def _phi_home():
+    return Path(os.environ.get("PHI_HOME") or HOME / ".phi")
 
 
 def _read_json(path, default):
@@ -1583,10 +1583,10 @@ def _read_json(path, default):
         return default
 
 
-def pix_accounts():
-    cfg = _read_json(_pix_home() / "config.json", None)
-    if cfg is None:  # older Pix: accounts.json
-        cfg = _read_json(_pix_home() / "accounts.json", {})
+def phi_accounts():
+    cfg = _read_json(_phi_home() / "config.json", None)
+    if cfg is None:  # older Phi: accounts.json
+        cfg = _read_json(_phi_home() / "accounts.json", {})
     listed = cfg.get("accounts") if isinstance(cfg, dict) else None
     if not isinstance(listed, list):
         listed = [{"id": "minarabench", "label": "minarabench",
@@ -1607,7 +1607,7 @@ def pix_accounts():
 
 
 def claude_keychain_service(config_dir=None):
-    """Matches pix claude-auth.ts claudeKeychainService."""
+    """Matches phi claude-auth.ts claudeKeychainService."""
     if not config_dir:
         return CLAUDE_KEYCHAIN_SERVICE
     digest = hashlib.sha256(os.path.realpath(os.path.expanduser(config_dir)).encode()).hexdigest()
@@ -1669,9 +1669,9 @@ def _account_limits(account, provider_limits):
 
 
 def collect_accounts(provider_limits):
-    """Display only: Kaji never writes pix's usage readings (pix.db kv accounts-usage; pix owns it)."""
+    """Display only: Kaji never writes phi's usage readings (phi.db kv accounts-usage; phi owns it)."""
     entries = []
-    for a in pix_accounts():
+    for a in phi_accounts():
         try:
             limits, cache = _account_limits(a, provider_limits)
         except Exception:

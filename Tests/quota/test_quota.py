@@ -32,7 +32,7 @@ CODEX_SESSIONS.mkdir(parents=True)
 # Must be set BEFORE import: CODEX_SESSIONS is resolved at module load.
 os.environ["HELM_CLAUDE_PROJECTS"] = str(CLAUDE_PROJECTS)
 os.environ["HELM_CODEX_SESSIONS"] = str(CODEX_SESSIONS)
-os.environ["PIX_HOME"] = str(Path(TMP) / "pix")
+os.environ["PHI_HOME"] = str(Path(TMP) / "phi")
 os.environ["HELM_ARK_AGENT_KEY"] = str(Path(TMP) / "no-such-key")
 
 sys.path.insert(0, str(ROOT / "Resources"))
@@ -772,27 +772,27 @@ class TestJSONShape(unittest.TestCase):
 
 class TestAccounts(unittest.TestCase):
     def setUp(self):
-        self.home = Path(os.environ["PIX_HOME"])
+        self.home = Path(os.environ["PHI_HOME"])
         self.home.mkdir(parents=True, exist_ok=True)
         for f in ("config.json", "accounts.json", "accounts-usage.json"):
             (self.home / f).unlink(missing_ok=True)
 
     def test_defaults_plus_implicit_codex(self):
-        ids = [(a["id"], a["provider"]) for a in quota.pix_accounts()]
+        ids = [(a["id"], a["provider"]) for a in quota.phi_accounts()]
         self.assertEqual(ids, [("minarabench", "claude"), ("own", "claude"), ("codex", "codex")])
 
     def test_listed_codex_account_replaces_implicit_one(self):
         (self.home / "accounts.json").write_text(json.dumps({"accounts": [
             {"id": "own", "label": "brook"},
             {"id": "work", "label": "work", "provider": "codex", "dir": "/tmp/cx"}]}))
-        self.assertEqual([a["id"] for a in quota.pix_accounts()], ["own", "work"])
+        self.assertEqual([a["id"] for a in quota.phi_accounts()], ["own", "work"])
 
     def test_config_json_accounts(self):
-        # brook 2026-11-20: one hand-edited ~/.pix/config.json; accounts live under "accounts".
+        # brook 2026-11-20: one hand-edited ~/.phi/config.json; accounts live under "accounts".
         (self.home / "config.json").write_text(json.dumps({"knobs": {}, "accounts": [{"id": "own", "label": "brook"}]}))
-        self.assertEqual([a["id"] for a in quota.pix_accounts()], ["own", "codex"])
+        self.assertEqual([a["id"] for a in quota.phi_accounts()], ["own", "codex"])
 
-    def test_keychain_service_matches_pix(self):
+    def test_keychain_service_matches_phi(self):
         import hashlib
         self.assertEqual(quota.claude_keychain_service(None), "Claude Code-credentials")
         want = hashlib.sha256(os.path.realpath("/tmp/p").encode()).hexdigest()[:8]
@@ -805,7 +805,7 @@ class TestAccounts(unittest.TestCase):
 # checkedAt = now on numbers that came from a cache up to 6 h old.
 class TestDisplayOnly(unittest.TestCase):
     def setUp(self):
-        self.home = Path(os.environ["PIX_HOME"])
+        self.home = Path(os.environ["PHI_HOME"])
         self.home.mkdir(parents=True, exist_ok=True)
         self.usage = self.home / "accounts-usage.json"
         self.usage.unlink(missing_ok=True)
@@ -840,24 +840,24 @@ class TestDisplayOnly(unittest.TestCase):
             quota.emit_json()
         return {a["id"]: a for a in json.loads(buf.getvalue())["accounts"]}
 
-    def pix_files(self):
+    def phi_files(self):
         return sorted(p.name for p in self.home.iterdir())
 
     def test_emit_leaves_accounts_usage_byte_identical(self):
         self.cached(60)
         raw = b'{"own": {"left": 90,  "checkedAt": 5},\n "_active": {"id": "own"}}\n'
         self.usage.write_bytes(raw)
-        before = self.pix_files()
+        before = self.phi_files()
         own = self.emit()["own"]
         self.assertEqual(own["limits"]["five_hour_used_percent"], 40)
         self.assertEqual(self.usage.read_bytes(), raw)
-        self.assertEqual(self.pix_files(), before, "nothing new under ~/.pix")
+        self.assertEqual(self.phi_files(), before, "nothing new under ~/.phi")
 
     def test_emit_does_not_create_accounts_usage(self):
         self.cached(60)
         self.emit()
         self.assertFalse(self.usage.exists())
-        self.assertEqual(self.pix_files(), ["accounts.json"])
+        self.assertEqual(self.phi_files(), ["accounts.json"])
         self.assertFalse(hasattr(quota, "record_account_usage"))
 
     def test_checked_at_is_the_cache_fetch_time_not_now(self):
