@@ -1,0 +1,34 @@
+{
+ "accounts": [
+  {
+   "id": "main",
+   "label": "Main"
+  },
+  {
+   "id": "work",
+   "label": "Work",
+   "configDir": "~/.claude-work"
+  },
+  {
+   "id": "gone",
+   "label": "Gone",
+   "configDir": "~/.claude-gone"
+  },
+  {
+   "id": "nolabel",
+   "configDir": "~/.claude-nolabel"
+  },
+  {
+   "id": "second",
+   "label": "Second",
+   "provider": "codex",
+   "dir": "~/.codex-second"
+  },
+  {
+   "id": "cx",
+   "label": "Codex",
+   "provider": "codex",
+   "dir": "~/.codex"
+  }
+ ]
+}
