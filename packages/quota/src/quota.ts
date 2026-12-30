@@ -906,7 +906,8 @@ function accountsConfig(c: Ctx): Json {
 	const old = readJson(oldPath, null), now = readJson(newPath, null), at = (p: string) => stat(p)?.mtimeMs ?? 0;
 	if (now === null && existsSync(newPath)) c.warn(`${newPath} cannot be read; using the account list in ${oldPath}`);
 	if (isDict(now) && now.moved === true) return now;
-	return isDict(now) && Array.isArray(now.accounts) && (old === null || at(newPath) >= at(oldPath)) ? now : old;
+	const has = (x: Json) => isDict(x) && Array.isArray(x.accounts);
+	return has(now) && (!has(old) || at(newPath) >= at(oldPath)) ? now : old;
 }
 
 export function phiAccounts(c: Ctx): Account[] {

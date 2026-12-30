@@ -169,6 +169,7 @@ test("accounts: the old and the new place; the newer wins, the marker decides fo
 		["both, old newer", list("old"), 10, list("new"), 60, "old"],
 		["moved, old newer", list("old"), 10, list("new", { moved: true }), 60, "new"],
 		["new has no list yet", list("old"), 60, { knobs: {} }, 10, "old"],
+		["old has lost its list, old newer", { knobs: {} }, 10, list("new"), 60, "new"],
 		["new is not JSON", list("old"), 60, "{ not json", 10, "old"],
 	];
 	for (const [name, old, oldAge, now, nowAge, want] of cases) {
