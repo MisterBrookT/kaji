@@ -158,6 +158,30 @@ test("accounts: built-in defaults plus the implicit codex login; a listed codex 
 	assert.match(q.claudeKeychainService(c, "/tmp"), /^Claude Code-credentials-[0-9a-f]{8}$/);
 });
 
+// 2026-12-30 (phi and pix are being separated): the account list moves from ~/.phi/config.json to ~/.pix/config.json. Kaji knows both.
+test("accounts: the old and the new place; the newer wins, the marker decides for good, an unreadable new file is not an empty list", () => {
+	const at = (h, dir, value, age) => { const p = join(h, dir, "config.json"); put(p, value); utimesSync(p, NOW - age, NOW - age); };
+	const list = (id, more = {}) => ({ ...more, accounts: [{ id, provider: "codex" }] });
+	const cases = [
+		["only old", list("old"), 0, undefined, 0, "old"],
+		["only new", undefined, 0, list("new"), 0, "new"],
+		["both, new newer", list("old"), 60, list("new"), 10, "new"],
+		["both, old newer", list("old"), 10, list("new"), 60, "old"],
+		["moved, old newer", list("old"), 10, list("new", { moved: true }), 60, "new"],
+		["new has no list yet", list("old"), 60, { knobs: {} }, 10, "old"],
+		["old has lost its list, old newer", { knobs: {} }, 10, list("new"), 60, "new"],
+		["new is not JSON", list("old"), 60, "{ not json", 10, "old"],
+	];
+	for (const [name, old, oldAge, now, nowAge, want] of cases) {
+		const h = tmp();
+		if (old !== undefined) at(h, ".phi", old, oldAge);
+		if (now !== undefined) at(h, ".pix", now, nowAge);
+		assert.deepEqual(q.phiAccounts(ctx(h)).map(a => a.id), [want], name);
+	}
+	const h = tmp(), away = join(h, "elsewhere"); put(join(away, "config.json"), list("env"));
+	assert.deepEqual(q.phiAccounts(ctx(h, { PIX_HOME: away })).map(a => a.id), ["env"]);
+});
+
 test("display only: the reader writes nothing under ~/.phi", async () => {
 	const h = tmp();
 	put(join(h, ".phi", "config.json"), { accounts: [{ id: "own" }] });

@@ -1234,8 +1234,19 @@ catch {
     return d;
 } };
 const phiHome = (c) => c.env.PHI_HOME || join(c.home, ".phi");
+/** config.json with the account list: pix's once it says `moved`; until then the newer of the two that has a list. */
+function accountsConfig(c) {
+    const oldPath = join(phiHome(c), "config.json"), newPath = join(c.env.PIX_HOME || join(c.home, ".pix"), "config.json");
+    const old = readJson(oldPath, null), now = readJson(newPath, null), at = (p) => stat(p)?.mtimeMs ?? 0;
+    if (now === null && existsSync(newPath))
+        c.warn(`${newPath} cannot be read; using the account list in ${oldPath}`);
+    if (isDict(now) && now.moved === true)
+        return now;
+    const has = (x) => isDict(x) && Array.isArray(x.accounts);
+    return has(now) && (!has(old) || at(newPath) >= at(oldPath)) ? now : old;
+}
 export function phiAccounts(c) {
-    let cfg = readJson(join(phiHome(c), "config.json"), null);
+    let cfg = accountsConfig(c);
     if (cfg === null)
         cfg = readJson(join(phiHome(c), "accounts.json"), {});
     let listed = isDict(cfg) ? cfg.accounts : null;

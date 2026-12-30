@@ -6,7 +6,8 @@ import SQLite3
 // Kaji is display only. kaji-quota emits one entry per account under "accounts"
 // (numbers + the time each was really fetched). Which account is in use is
 // phi's decision: Kaji reads phi's printout (phi.db kv "route", brook 11-20:
-// code-written state is in ~/.phi/phi.db) and never derives it. Kaji writes
+// code-written state is in ~/.phi/phi.db) and never derives it. The route moves
+// to ~/.pix/pix.db (2026-12-30, phi and pix are being separated). Kaji writes
 // nothing under ~/.phi (brook 12-06: the account pin is gone).
 
 struct AccountQuota: Codable, Equatable {
@@ -41,27 +42,42 @@ enum AccountState: Equatable {
 
 struct PhiAccountsFiles {
     var home: URL
+    /// pix's own folder; nil = only phi's is read.
+    var pix: URL? = nil
 
     static var standard: PhiAccountsFiles {
-        let env = ProcessInfo.processInfo.environment["PHI_HOME"]
-        return PhiAccountsFiles(home: env.map { URL(fileURLWithPath: $0) }
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".phi"))
+        let env = ProcessInfo.processInfo.environment, user = FileManager.default.homeDirectoryForCurrentUser
+        func folder(_ name: String, _ hidden: String) -> URL {
+            env[name].map { URL(fileURLWithPath: $0) } ?? user.appendingPathComponent(hidden)
+        }
+        return PhiAccountsFiles(home: folder("PHI_HOME", ".phi"), pix: folder("PIX_HOME", ".pix"))
     }
 
-    /// phi.db kv value (JSON) for `key`, read-only; nil when absent.
+    /// The value for `key`: pix.db's once that has the row `moved`; until then the newer of the two rows.
     func kv(_ key: String) -> Any? {
+        let old = Self.row(home.appendingPathComponent("phi.db"), key)
+        guard let db = pix?.appendingPathComponent("pix.db") else { return old?.value }
+        let new = Self.row(db, key)
+        if Self.row(db, "moved")?.value as? Bool == true { return new?.value }
+        guard let new, new.updated >= old?.updated ?? 0 else { return old?.value }
+        return new.value
+    }
+
+    /// One kv row (JSON value, ms), read-only; nil when absent.
+    private static func row(_ file: URL, _ key: String) -> (value: Any, updated: Int64)? {
         var db: OpaquePointer?
         defer { sqlite3_close(db) }
-        let path = home.appendingPathComponent("phi.db").path
+        let path = file.path
         guard FileManager.default.fileExists(atPath: path),
               sqlite3_open_v2(path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK else { return nil }
         sqlite3_busy_timeout(db, 2000)
         var st: OpaquePointer?
         defer { sqlite3_finalize(st) }
-        guard sqlite3_prepare_v2(db, "SELECT value FROM kv WHERE key=?", -1, &st, nil) == SQLITE_OK else { return nil }
+        guard sqlite3_prepare_v2(db, "SELECT value, updated FROM kv WHERE key=?", -1, &st, nil) == SQLITE_OK else { return nil }
         sqlite3_bind_text(st, 1, key, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
         guard sqlite3_step(st) == SQLITE_ROW, let t = sqlite3_column_text(st, 0) else { return nil }
-        return try? JSONSerialization.jsonObject(with: Data(String(cString: t).utf8), options: [.fragmentsAllowed])
+        guard let value = try? JSONSerialization.jsonObject(with: Data(String(cString: t).utf8), options: [.fragmentsAllowed]) else { return nil }
+        return (value, sqlite3_column_int64(st, 1))
     }
 
     /// Account phi is using per provider, from phi's printout (kv "route"):
