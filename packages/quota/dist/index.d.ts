@@ -34,7 +34,7 @@ export declare function windows(l: Limits | null | undefined): Pick<Quota, "five
 /** An Anthropic /api/oauth/usage payload in Kaji's terms. */
 export declare const claudeUsageWindows: (payload: unknown) => Pick<Quota, "resetsAt" | "fiveHourLeft" | "weeklyLeft" | "fiveHourResetsAt" | "weeklyResetsAt" | "binding" | "left">;
 /**
- * Every account's quota (or the one named), read the way Kaji reads it: ~/.phi/config.json accounts, live provider
+ * Every account's quota (or the one named), read the way Kaji reads it: the accounts in ~/.pix/config.json or ~/.phi/config.json, live provider
  * readings cached in ~/.helm/sessions. Read-only.
  */
 export declare function readQuota(account?: string, o?: Options): Promise<Quota[]>;

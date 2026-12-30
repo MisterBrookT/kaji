@@ -892,7 +892,7 @@ export const arkAgentLimits = (c: Ctx) => limitsCached(c, "ark-agent-limits-cach
 const configuredKey = (p: string) => { const s = stat(p); return !!s && s.isFile() && s.size > 0; };
 
 // ── accounts (shared with phi) ──────────────────────────────────────────────
-// ~/.phi/config.json "accounts" lists Claude Code logins (one config dir each) and codex logins (dir = CODEX_HOME);
+// The list moves from ~/.phi/config.json to ~/.pix/config.json (2026-12-30, phi and pix are being separated). Its "accounts" lists Claude Code logins (one config dir each) and codex logins (dir = CODEX_HOME);
 // ~/.codex is an implicit codex account. Non-default Claude profiles are READ-ONLY: never refreshed here.
 
 export interface Account { id: string; label?: string; provider: string; configDir?: string; dir?: string; [k: string]: unknown }
@@ -900,8 +900,17 @@ export interface Account { id: string; label?: string; provider: string; configD
 const readJson = (p: string, d: Json) => { try { return JSON.parse(readFileSync(p, "utf8")); } catch { return d; } };
 const phiHome = (c: Ctx) => c.env.PHI_HOME || join(c.home, ".phi");
 
+/** config.json with the account list: pix's once it says `moved`; until then the newer of the two that has a list. */
+function accountsConfig(c: Ctx): Json {
+	const oldPath = join(phiHome(c), "config.json"), newPath = join(c.env.PIX_HOME || join(c.home, ".pix"), "config.json");
+	const old = readJson(oldPath, null), now = readJson(newPath, null), at = (p: string) => stat(p)?.mtimeMs ?? 0;
+	if (now === null && existsSync(newPath)) c.warn(`${newPath} cannot be read; using the account list in ${oldPath}`);
+	if (isDict(now) && now.moved === true) return now;
+	return isDict(now) && Array.isArray(now.accounts) && (old === null || at(newPath) >= at(oldPath)) ? now : old;
+}
+
 export function phiAccounts(c: Ctx): Account[] {
-	let cfg = readJson(join(phiHome(c), "config.json"), null);
+	let cfg = accountsConfig(c);
 	if (cfg === null) cfg = readJson(join(phiHome(c), "accounts.json"), {});
 	let listed = isDict(cfg) ? cfg.accounts : null;
 	if (!Array.isArray(listed)) listed = [{ id: "minarabench", label: "minarabench", configDir: join(c.home, ".claude-minarabench") }, { id: "own", label: "brook" }];

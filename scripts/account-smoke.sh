@@ -17,7 +17,7 @@ cp "$HOME/.phi/config.json" "$PHI/" 2>/dev/null || true
 swiftc "$ROOT/scripts/account-smoke-ax.swift" -o "$OUT/ax"
 swiftc "$ROOT/scripts/account-smoke-wid.swift" -o "$OUT/wid"
 NONCE=$(uuidgen); PORT=$(jot -r 1 40000 59999)
-KAJI_UI_SMOKE_NONCE=$NONCE KAJI_UI_SMOKE_PORT=$PORT KAJI_UI_SMOKE_ARTIFACTS="$OUT" PHI_HOME="$PHI" \
+KAJI_UI_SMOKE_NONCE=$NONCE KAJI_UI_SMOKE_PORT=$PORT KAJI_UI_SMOKE_ARTIFACTS="$OUT" PHI_HOME="$PHI" PIX_HOME="$OUT/pix" \
   "$ROOT/dist/Kaji.app/Contents/MacOS/Kaji" -enabledModules '(quota)' >"$OUT/kaji.log" 2>&1 &
 PID=$!; trap 'kill $PID 2>/dev/null || true' EXIT
 act() { curl -sf -XPOST "localhost:$PORT/v1/test/action" -H 'Content-Type: application/json' -d "{\"nonce\":\"$NONCE\",\"action\":\"$1\"}" >/dev/null; }

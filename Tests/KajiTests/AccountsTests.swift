@@ -56,6 +56,25 @@ final class AccountsTests: XCTestCase {
         XCTAssertEqual(files.current, PhiRoute())
     }
 
+    // 2026-12-30 (phi and pix are being separated): the route moves from ~/.phi/phi.db to ~/.pix/pix.db. Kaji knows both.
+    func testRouteFromOldAndNewPlace() throws {
+        func route(_ old: (String, Int)?, _ new: (String, Int)?, moved: Bool = false) throws -> String? {
+            let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let phi = dir.appendingPathComponent("phi"), pix = dir.appendingPathComponent("pix")
+            if let old { try seedKv(phi, "phi.db", "route", #"{"account":"\#(old.0)"}"#, old.1) }
+            if let new { try seedKv(pix, "pix.db", "route", #"{"account":"\#(new.0)"}"#, new.1) }
+            if moved { try seedKv(pix, "pix.db", "moved", "true", 1) }
+            return PhiAccountsFiles(home: phi, pix: pix).current.claude
+        }
+        XCTAssertEqual(try route(("old", 5), nil), "old")
+        XCTAssertEqual(try route(nil, ("new", 5)), "new")
+        XCTAssertEqual(try route(("old", 5), ("new", 9)), "new")
+        XCTAssertEqual(try route(("old", 9), ("new", 5)), "old")
+        XCTAssertEqual(try route(("old", 9), ("new", 5), moved: true), "new", "the marker decides for good")
+        XCTAssertNil(try route(("old", 9), nil, moved: true), "moved and no route: none, not the old one")
+    }
+
     @MainActor func testMenuBarRingsReplaceCoveredProviders() {
         func v(_ id: String, logo: String? = nil) -> ProviderView {
             ProviderView(id: id, mark: id, displayName: id, fiveHourPercent: 10, weekPercent: nil,
@@ -72,15 +91,16 @@ final class AccountsTests: XCTestCase {
 
 import SQLite3
 /// phi's route printout as phi writes it (brook 11-20: phi.db kv "route", plugins/core/phidb.ts schema).
-func seedPhiRoute(_ dir: URL, _ json: String) throws {
+func seedPhiRoute(_ dir: URL, _ json: String) throws { try seedKv(dir, "phi.db", "route", json, 0) }
+func seedKv(_ dir: URL, _ file: String, _ key: String, _ json: String, _ updated: Int) throws {
     try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     var db: OpaquePointer?
     defer { sqlite3_close(db) }
-    guard sqlite3_open(dir.appendingPathComponent("phi.db").path, &db) == SQLITE_OK else { throw CocoaError(.fileWriteUnknown) }
+    guard sqlite3_open(dir.appendingPathComponent(file).path, &db) == SQLITE_OK else { throw CocoaError(.fileWriteUnknown) }
     sqlite3_exec(db, "CREATE TABLE IF NOT EXISTS kv(key TEXT PRIMARY KEY, value TEXT, updated INTEGER)", nil, nil, nil)
     var st: OpaquePointer?
     defer { sqlite3_finalize(st) }
-    sqlite3_prepare_v2(db, "INSERT INTO kv(key,value,updated) VALUES('route',?,0) ON CONFLICT(key) DO UPDATE SET value=excluded.value", -1, &st, nil)
+    sqlite3_prepare_v2(db, "INSERT INTO kv(key,value,updated) VALUES('\(key)',?,\(updated)) ON CONFLICT(key) DO UPDATE SET value=excluded.value", -1, &st, nil)
     sqlite3_bind_text(st, 1, json, -1, unsafeBitCast(-1, to: sqlite3_destructor_type.self))
     sqlite3_step(st)
 }

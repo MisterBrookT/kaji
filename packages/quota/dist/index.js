@@ -36,7 +36,7 @@ export function windows(l) {
 /** An Anthropic /api/oauth/usage payload in Kaji's terms. */
 export const claudeUsageWindows = (payload) => windows(parseClaudeUsage(payload));
 /**
- * Every account's quota (or the one named), read the way Kaji reads it: ~/.phi/config.json accounts, live provider
+ * Every account's quota (or the one named), read the way Kaji reads it: the accounts in ~/.pix/config.json or ~/.phi/config.json, live provider
  * readings cached in ~/.helm/sessions. Read-only.
  */
 export async function readQuota(account, o = {}) {
